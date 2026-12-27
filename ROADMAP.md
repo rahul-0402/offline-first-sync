@@ -2,7 +2,7 @@
 
 ## Milestone 1 — Local-first app
 - [x] Project setup using [android-build-logic](https://github.com/rahul-0402/android-build-logic) conventions and [compose-design-system](https://github.com/rahul-0402/compose-design-system)
-- [ ] Modules: `:app`, `:core:model`, `:core:database`, `:core:network`, `:core:sync`, `:feature:list`, `:feature:detail`
+- [x] Modules: `:app`, `:core:model`, `:core:database`, `:core:network`, `:core:sync`, `:feature:list`, `:feature:detail`
 - [ ] Room schema with `syncStatus`, `updatedAt` and a tombstone for deletes
 - [ ] MVI screens reading only from Room (UI never waits on the network)
 
