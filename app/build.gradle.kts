@@ -14,6 +14,9 @@ android {
 }
 
 dependencies {
+    implementation(projects.core.model)
+    implementation(projects.feature.list)
+    implementation(projects.feature.detail)
     implementation(libs.designsystem)
     implementation(libs.androidx.activity.compose)
 }

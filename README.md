@@ -6,6 +6,12 @@ Room is the source of truth, WorkManager drives sync, and conflicts are resolved
 
 Work in progress — see [ROADMAP.md](ROADMAP.md).
 
+## Modules
+
+`:app` wires two feature modules (`:feature:list`, `:feature:detail`) over four core modules (`:core:model`,
+`:core:database`, `:core:network`, `:core:sync`). Features never see the database or the network; why is in
+[ADR 0001](docs/adr/0001-module-boundaries.md).
+
 ## Building
 
 ```bash
