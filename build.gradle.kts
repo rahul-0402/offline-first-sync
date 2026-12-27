@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
+    alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.compose.compiler) apply false
     alias(libs.plugins.spotless) apply false
     alias(libs.plugins.dependency.analysis) apply false
@@ -12,4 +13,10 @@ plugins {
 
 dependencies {
     kover(projects.app)
+    kover(projects.core.model)
+    kover(projects.core.database)
+    kover(projects.core.network)
+    kover(projects.core.sync)
+    kover(projects.feature.list)
+    kover(projects.feature.detail)
 }

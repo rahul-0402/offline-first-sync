@@ -49,5 +49,11 @@ dependencyResolutionManagement {
 
 rootProject.name = "offline-first-sync"
 include(":app")
+include(":core:model")
+include(":core:database")
+include(":core:network")
+include(":core:sync")
+include(":feature:list")
+include(":feature:detail")
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
