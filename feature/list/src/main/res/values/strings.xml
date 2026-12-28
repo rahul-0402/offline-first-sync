@@ -3,4 +3,10 @@
     <string name="feature_list_title">Reading list</string>
     <string name="feature_list_empty_title">Nothing saved yet</string>
     <string name="feature_list_empty_message">Links you save show up here, even when you are offline.</string>
+    <string name="feature_list_add">Add</string>
+    <string name="feature_list_add_title">Save a link</string>
+    <string name="feature_list_add_confirm">Save</string>
+    <string name="feature_list_add_cancel">Cancel</string>
+    <string name="feature_list_add_link_label">Link</string>
+    <string name="feature_list_add_link_invalid">That doesn\'t look like a web link</string>
 </resources>
