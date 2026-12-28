@@ -23,6 +23,18 @@ interface ReadingItemDao {
     suspend fun upsert(item: ReadingItemEntity)
 
     /**
+     * Returns the number of rows changed. Setting the value it already has is not a change, so it doesn't queue a
+     * pointless push.
+     */
+    @Query(
+        """
+        UPDATE reading_items SET is_read = :isRead, updated_at = :now, sync_status = 'PENDING'
+        WHERE id = :id AND deleted_at IS NULL AND is_read != :isRead
+        """,
+    )
+    suspend fun setRead(id: String, isRead: Boolean, now: Long): Int
+
+    /**
      * Turns the row into a tombstone instead of removing it, so the delete can still be pushed.
      * Returns the number of rows changed: 0 when the item is unknown or already deleted.
      */

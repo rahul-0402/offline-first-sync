@@ -9,5 +9,10 @@ android {
 
 dependencies {
     api(projects.core.model)
+    api(libs.kotlinx.coroutines.core)
     implementation(libs.designsystem)
+    implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+
+    testImplementation(testFixtures(projects.core.model))
 }

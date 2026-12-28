@@ -18,6 +18,12 @@ Each item row carries `sync_status`, `updated_at` and a `deleted_at` tombstone, 
 until the server has seen them. Why the bookkeeping lives on the row: [ADR 0002](docs/adr/0002-tombstones-and-sync-status.md).
 The Room schema is exported to `core/database/schemas/` and checked in.
 
+## Screens
+
+The list and detail screens are MVI: one `StateFlow` of state built from Room, one `onIntent` entry point. Adding,
+marking read and deleting write to Room and come back through the same flow; nothing on screen waits for the
+network. Details in [ADR 0003](docs/adr/0003-mvi-screens-over-room.md).
+
 ## Building
 
 ```bash
@@ -36,6 +42,7 @@ There's no `build-logic/` here. Convention plugins and the `libs` catalog come f
 
 - The design system is pulled from JitPack at a commit, not from Maven Central, until its 1.0.0 is published.
   Switching is a coordinate change in `settings.gradle.kts`.
+- There's no navigation library yet, so detail ViewModels stay alive until the activity finishes.
 - Room, KSP and Robolectric are declared in this repo's `settings.gradle.kts`, not the shared catalog, because no
   other repo uses them yet.
 - DAO tests run on Robolectric, which downloads a large Android SDK jar from Maven Central on first run. CI caches
