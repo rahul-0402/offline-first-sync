@@ -43,6 +43,19 @@ dependencyResolutionManagement {
                 "com.github.rahul-0402",
                 "compose-design-system",
             ).version(providers.gradleProperty("designSystem.version").get())
+
+            // Only this repo persists anything so far. They move to the shared catalog when a second one does.
+            version("room", "2.8.5")
+            library("room-runtime", "androidx.room", "room-runtime").versionRef("room")
+            library("room-compiler", "androidx.room", "room-compiler").versionRef("room")
+            plugin("room", "androidx.room").versionRef("room")
+            plugin("ksp", "com.google.devtools.ksp").version("2.3.16")
+
+            // Room needs a real SQLite under unit tests; Robolectric is JUnit 4, so it runs on the vintage engine.
+            library("robolectric", "org.robolectric", "robolectric").version("4.18.1")
+            library("androidx-test-core", "androidx.test", "core").version("1.7.0")
+            library("junit4", "junit", "junit").version("4.13.2")
+            library("junit-vintage-engine", "org.junit.vintage", "junit-vintage-engine").withoutVersion()
         }
     }
 }
