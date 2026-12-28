@@ -10,32 +10,43 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.rahulghag.designsystem.theme.AppTheme
-import dev.rahulghag.offlinesync.core.model.ReadingItem
-import dev.rahulghag.offlinesync.feature.detail.ReadingItemDetailScreen
-import dev.rahulghag.offlinesync.feature.list.ReadingListScreen
+import dev.rahulghag.offlinesync.core.model.ReadingItemId
+import dev.rahulghag.offlinesync.core.model.ReadingListRepository
+import dev.rahulghag.offlinesync.feature.detail.ReadingItemDetailRoute
+import dev.rahulghag.offlinesync.feature.detail.ReadingItemDetailViewModel
+import dev.rahulghag.offlinesync.feature.list.ReadingListRoute
+import dev.rahulghag.offlinesync.feature.list.ReadingListViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        val repository = (application as ReadingListApplication).repository
         setContent {
             AppTheme {
-                ReadingListApp(items = emptyList())
+                ReadingListApp(repository)
             }
         }
     }
 }
 
-// Two screens don't justify a navigation library yet. Items come from Room once :core:database exists.
+// Two screens don't justify a navigation library yet.
 @Composable
-private fun ReadingListApp(items: List<ReadingItem>) {
+private fun ReadingListApp(repository: ReadingListRepository) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    val selected = items.firstOrNull { it.id.value == selectedId }
-    if (selected == null) {
-        ReadingListScreen(items = items, onItemClick = { selectedId = it.value })
-    } else {
-        BackHandler { selectedId = null }
-        ReadingItemDetailScreen(item = selected, onBack = { selectedId = null }, onToggleRead = {})
+    val listViewModel = viewModel { ReadingListViewModel(repository) }
+    when (val id = selectedId) {
+        null -> ReadingListRoute(viewModel = listViewModel, onItemClick = { selectedId = it.value })
+
+        else -> {
+            BackHandler { selectedId = null }
+            ReadingItemDetailRoute(
+                // Keyed by id so each item gets its own; they live as long as the activity (no nav back stack yet).
+                viewModel = viewModel(key = "detail-$id") { ReadingItemDetailViewModel(ReadingItemId(id), repository) },
+                onBack = { selectedId = null },
+            )
+        }
     }
 }
