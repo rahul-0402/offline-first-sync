@@ -68,6 +68,26 @@ class ReadingItemDaoTest {
     }
 
     @Test
+    fun `marking read stamps the row and queues it`() = runTest {
+        dao.upsert(entity("a", updatedAt = 1, syncStatus = SyncStatus.SYNCED))
+
+        assertEquals(1, dao.setRead("a", isRead = true, now = 6))
+
+        val row = dao.get("a")!!
+        assertTrue(row.isRead)
+        assertEquals(6L, row.updatedAt)
+        assertEquals(SyncStatus.PENDING, row.syncStatus)
+    }
+
+    @Test
+    fun `setting the read flag it already has is not a change`() = runTest {
+        dao.upsert(entity("a", updatedAt = 1, syncStatus = SyncStatus.SYNCED))
+
+        assertEquals(0, dao.setRead("a", isRead = false, now = 6))
+        assertEquals(SyncStatus.SYNCED, dao.get("a")!!.syncStatus)
+    }
+
+    @Test
     fun `pending returns local changes oldest first, tombstones included`() = runTest {
         dao.upsert(entity("synced", updatedAt = 1, syncStatus = SyncStatus.SYNCED))
         dao.upsert(entity("edited", updatedAt = 4))
