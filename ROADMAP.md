@@ -4,7 +4,7 @@
 - [x] Project setup using [android-build-logic](https://github.com/rahul-0402/android-build-logic) conventions and [compose-design-system](https://github.com/rahul-0402/compose-design-system)
 - [x] Modules: `:app`, `:core:model`, `:core:database`, `:core:network`, `:core:sync`, `:feature:list`, `:feature:detail`
 - [x] Room schema with `syncStatus`, `updatedAt` and a tombstone for deletes
-- [ ] MVI screens reading only from Room (UI never waits on the network)
+- [x] MVI screens reading only from Room (UI never waits on the network)
 
 ## Milestone 2 — Fake server
 - [ ] In-process fake backend (Ktor mock engine) with latency, failures and versioned records
