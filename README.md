@@ -12,6 +12,12 @@ Work in progress — see [ROADMAP.md](ROADMAP.md).
 `:core:database`, `:core:network`, `:core:sync`). Features never see the database or the network; why is in
 [ADR 0001](docs/adr/0001-module-boundaries.md).
 
+## Data
+
+Each item row carries `sync_status`, `updated_at` and a `deleted_at` tombstone, so local edits and deletes survive
+until the server has seen them. Why the bookkeeping lives on the row: [ADR 0002](docs/adr/0002-tombstones-and-sync-status.md).
+The Room schema is exported to `core/database/schemas/` and checked in.
+
 ## Building
 
 ```bash
@@ -30,3 +36,7 @@ There's no `build-logic/` here. Convention plugins and the `libs` catalog come f
 
 - The design system is pulled from JitPack at a commit, not from Maven Central, until its 1.0.0 is published.
   Switching is a coordinate change in `settings.gradle.kts`.
+- Room, KSP and Robolectric are declared in this repo's `settings.gradle.kts`, not the shared catalog, because no
+  other repo uses them yet.
+- DAO tests run on Robolectric, which downloads a large Android SDK jar from Maven Central on first run. CI caches
+  it; a fresh machine behind a shared IP can hit Central's rate limit.

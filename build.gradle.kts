@@ -6,6 +6,8 @@ plugins {
     alias(libs.plugins.spotless) apply false
     alias(libs.plugins.dependency.analysis) apply false
     alias(libs.plugins.kover) apply false
+    alias(libs.plugins.ksp) apply false
+    alias(libs.plugins.room) apply false
     alias(libs.plugins.convention.spotless)
     alias(libs.plugins.convention.dependency.analysis)
     alias(libs.plugins.convention.coverage)
@@ -19,4 +21,25 @@ dependencies {
     kover(projects.core.sync)
     kover(projects.feature.list)
     kover(projects.feature.detail)
+}
+
+dependencyAnalysis {
+    structure {
+        // Room's generated code calls into room-common and sqlite, which only ever arrive with room-runtime.
+        bundle("room") {
+            includeGroup("androidx.room")
+            includeGroup("androidx.sqlite")
+        }
+    }
+}
+
+kover {
+    reports {
+        filters {
+            excludes {
+                // Room's generated DAO and database implementations; the DAO tests exercise them anyway.
+                classes("*_Impl", "*_Impl\$*")
+            }
+        }
+    }
 }

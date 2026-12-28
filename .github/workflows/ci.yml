@@ -28,6 +28,12 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
+      # Robolectric fetches Android SDK jars into ~/.m2 at test time, and Maven Central rate-limits those per IP.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('settings.gradle.kts', '**/robolectric.properties') }}
+
       - name: Check formatting
         run: ./gradlew spotlessCheck
 
