@@ -55,6 +55,16 @@ dependencyResolutionManagement {
             plugin("room", "androidx.room").versionRef("room")
             plugin("ksp", "com.google.devtools.ksp").version("2.3.16")
 
+            // Only :core:network talks HTTP. Same rule as Room: shared catalog once a second repo needs them.
+            version("ktor", "3.6.3")
+            library("ktor-client-core", "io.ktor", "ktor-client-core").versionRef("ktor")
+            library("ktor-client-mock", "io.ktor", "ktor-client-mock").versionRef("ktor")
+            library("ktor-client-content-negotiation", "io.ktor", "ktor-client-content-negotiation").versionRef("ktor")
+            library("ktor-serialization-kotlinx-json", "io.ktor", "ktor-serialization-kotlinx-json").versionRef("ktor")
+            library("kotlinx-serialization-json", "org.jetbrains.kotlinx", "kotlinx-serialization-json")
+                .version("1.13.0")
+            plugin("kotlin-serialization", "org.jetbrains.kotlin.plugin.serialization").versionRef("kotlin")
+
             // Room needs a real SQLite under unit tests; Robolectric is JUnit 4, so it runs on the vintage engine.
             library("robolectric", "org.robolectric", "robolectric").version("4.18.1")
             library("androidx-test-core", "androidx.test", "core").version("1.7.0")

@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.compose.compiler) apply false
+    alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.spotless) apply false
     alias(libs.plugins.dependency.analysis) apply false
     alias(libs.plugins.kover) apply false
@@ -29,6 +30,14 @@ dependencyAnalysis {
         bundle("room") {
             includeGroup("androidx.room")
             includeGroup("androidx.sqlite")
+        }
+        // Ktor ships as many small artifacts (http, utils, serialization) that only arrive through the client ones.
+        bundle("ktor") {
+            includeGroup("io.ktor")
+        }
+        bundle("kotlinx-serialization") {
+            includeDependency("org.jetbrains.kotlinx:kotlinx-serialization-core")
+            includeDependency("org.jetbrains.kotlinx:kotlinx-serialization-json")
         }
     }
 }
