@@ -7,7 +7,7 @@
 - [x] MVI screens reading only from Room (UI never waits on the network)
 
 ## Milestone 2 — Fake server
-- [ ] In-process fake backend (Ktor mock engine) with latency, failures and versioned records
+- [x] In-process fake backend (Ktor mock engine) with latency, failures and versioned records
 - [ ] Toggle for offline / flaky / healthy network in a debug menu
 
 ## Milestone 3 — Sync engine
