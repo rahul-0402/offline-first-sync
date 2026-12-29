@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Reading list</string>
+
+    <string name="debug_network_chip">Network: %1$s</string>
+    <string name="debug_network_title">Fake server network</string>
+    <string name="debug_network_healthy">Healthy</string>
+    <string name="debug_network_flaky">Flaky</string>
+    <string name="debug_network_offline">Offline</string>
+    <string name="debug_network_custom">Custom</string>
+    <string name="debug_network_explainer">Flaky answers about a third of requests with an error and loses the response to some of the rest after the server has applied them. Offline fails every request before it leaves the device.</string>
 </resources>

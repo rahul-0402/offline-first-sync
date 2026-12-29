@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +15,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.rahulghag.designsystem.theme.AppTheme
 import dev.rahulghag.offlinesync.core.model.ReadingItemId
 import dev.rahulghag.offlinesync.core.model.ReadingListRepository
+import dev.rahulghag.offlinesync.debug.NetworkDebugOverlay
+import dev.rahulghag.offlinesync.debug.NetworkDebugViewModel
 import dev.rahulghag.offlinesync.feature.detail.ReadingItemDetailRoute
 import dev.rahulghag.offlinesync.feature.detail.ReadingItemDetailViewModel
 import dev.rahulghag.offlinesync.feature.list.ReadingListRoute
@@ -23,10 +26,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val repository = (application as ReadingListApplication).repository
+        val app = application as ReadingListApplication
         setContent {
             AppTheme {
-                ReadingListApp(repository)
+                Box {
+                    ReadingListApp(app.repository)
+                    NetworkDebugOverlay(viewModel = viewModel { NetworkDebugViewModel(app.fakeServer) })
+                }
             }
         }
     }

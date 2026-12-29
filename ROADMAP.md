@@ -8,7 +8,7 @@
 
 ## Milestone 2 — Fake server
 - [x] In-process fake backend (Ktor mock engine) with latency, failures and versioned records
-- [ ] Toggle for offline / flaky / healthy network in a debug menu
+- [x] Toggle for offline / flaky / healthy network in a debug menu
 
 ## Milestone 3 — Sync engine
 - [ ] Outbox pattern: local writes queued as pending changes

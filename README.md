@@ -29,7 +29,9 @@ network. Details in [ADR 0003](docs/adr/0003-mvi-screens-over-room.md).
 `:core:network` is a Ktor client plus an in-process fake server behind Ktor's `MockEngine`; there is no real
 backend. Records carry a server-assigned version, writes say which version they were based on, and a stale write
 gets a `409` with the server's copy instead of overwriting it. The fake can be slow, offline, return 503s, or apply
-a write and lose the response. Protocol and reasoning: [ADR 0004](docs/adr/0004-fake-backend-on-ktor-mock-engine.md).
+a write and lose the response. The chip in the bottom corner of the app switches it between Healthy, Flaky and
+Offline; it ships in release builds too, because the release APK is a demo and the network toggle is the point of
+it. Protocol and reasoning: [ADR 0004](docs/adr/0004-fake-backend-on-ktor-mock-engine.md).
 
 ## Building
 
@@ -50,7 +52,8 @@ There's no `build-logic/` here. Convention plugins and the `libs` catalog come f
 - The design system is pulled from JitPack at a commit, not from Maven Central, until its 1.0.0 is published.
   Switching is a coordinate change in `settings.gradle.kts`.
 - There's no navigation library yet, so detail ViewModels stay alive until the activity finishes.
-- The fake server keeps its state in memory, so killing the app resets the "server" but not Room.
+- The fake server keeps its state in memory, so killing the app resets the "server" (and its network profile to
+  Healthy) but not Room.
 - Room, KSP, Robolectric and Ktor are declared in this repo's `settings.gradle.kts`, not the shared catalog, because no
   other repo uses them yet.
 - DAO tests run on Robolectric, which downloads a large Android SDK jar from Maven Central on first run. CI caches
