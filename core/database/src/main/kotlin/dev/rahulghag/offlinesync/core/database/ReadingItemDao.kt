@@ -1,7 +1,9 @@
 package dev.rahulghag.offlinesync.core.database
 
 import androidx.room.Dao
+import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
@@ -19,12 +21,40 @@ interface ReadingItemDao {
     @Query("SELECT * FROM reading_items WHERE id = :id")
     suspend fun get(id: String): ReadingItemEntity?
 
+    /** A local create: the pending row and its [LocalChange.CREATED] entry are written together. */
+    @Transaction
+    suspend fun insertLocal(item: ReadingItemEntity) {
+        upsert(item)
+        enqueue(OutboxEntry(itemId = item.id, change = LocalChange.CREATED, queuedAt = item.updatedAt))
+    }
+
+    /** Returns false, and queues nothing, when the item is unknown, deleted, or already has that value. */
+    @Transaction
+    suspend fun setReadLocal(id: String, isRead: Boolean, now: Long): Boolean {
+        val changed = setRead(id, isRead, now) == 1
+        if (changed) enqueue(OutboxEntry(itemId = id, change = LocalChange.READ_CHANGED, queuedAt = now))
+        return changed
+    }
+
+    /** Returns false, and queues nothing, when the item is unknown or already deleted. */
+    @Transaction
+    suspend fun deleteLocal(id: String, now: Long): Boolean {
+        val changed = markDeleted(id, now) == 1
+        if (changed) enqueue(OutboxEntry(itemId = id, change = LocalChange.DELETED, queuedAt = now))
+        return changed
+    }
+
+    /** Writes the row as given and queues nothing. Local edits go through [insertLocal]; sync uses this directly. */
     @Upsert
     suspend fun upsert(item: ReadingItemEntity)
 
+    /** Only for the `*Local` writes above, inside their transaction. */
+    @Insert
+    suspend fun enqueue(entry: OutboxEntry)
+
     /**
      * Returns the number of rows changed. Setting the value it already has is not a change, so it doesn't queue a
-     * pointless push.
+     * pointless push. Doesn't touch the outbox: local edits go through [setReadLocal].
      */
     @Query(
         """
@@ -36,7 +66,8 @@ interface ReadingItemDao {
 
     /**
      * Turns the row into a tombstone instead of removing it, so the delete can still be pushed.
-     * Returns the number of rows changed: 0 when the item is unknown or already deleted.
+     * Returns the number of rows changed: 0 when the item is unknown or already deleted. Doesn't touch the outbox:
+     * local deletes go through [deleteLocal].
      */
     @Query(
         """

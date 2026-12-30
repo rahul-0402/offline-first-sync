@@ -3,6 +3,7 @@ package dev.rahulghag.offlinesync.core.sync
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
+import dev.rahulghag.offlinesync.core.database.LocalChange
 import dev.rahulghag.offlinesync.core.database.ReadingListDatabase
 import dev.rahulghag.offlinesync.core.database.SyncStatus
 import dev.rahulghag.offlinesync.core.model.ReadingItemId
@@ -88,5 +89,20 @@ class OfflineFirstReadingListRepositoryTest {
         repository.delete(ReadingItemId("missing"))
 
         assertEquals(emptyList<Any>(), repository.observeItems().first())
+        assertEquals(emptyList<Any>(), db.outboxDao().entries())
+    }
+
+    @Test
+    fun `every write is queued for the next sync`() = runTest {
+        val kept = repository.add("https://example.com/a")
+        val dropped = repository.add("https://example.com/b")
+        repository.setRead(kept, isRead = true)
+        repository.delete(dropped)
+
+        val pending = db.outboxDao().pendingChanges()
+
+        assertEquals(listOf(kept.value, dropped.value), pending.map { it.itemId })
+        assertEquals(setOf(LocalChange.CREATED, LocalChange.READ_CHANGED), pending[0].changes)
+        assertTrue(pending[1].neverAcknowledged)
     }
 }

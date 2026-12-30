@@ -52,6 +52,7 @@ dependencyResolutionManagement {
             version("room", "2.8.5")
             library("room-runtime", "androidx.room", "room-runtime").versionRef("room")
             library("room-compiler", "androidx.room", "room-compiler").versionRef("room")
+            library("room-testing", "androidx.room", "room-testing").versionRef("room")
             plugin("room", "androidx.room").versionRef("room")
             plugin("ksp", "com.google.devtools.ksp").version("2.3.16")
 
@@ -68,6 +69,7 @@ dependencyResolutionManagement {
             // Room needs a real SQLite under unit tests; Robolectric is JUnit 4, so it runs on the vintage engine.
             library("robolectric", "org.robolectric", "robolectric").version("4.18.1")
             library("androidx-test-core", "androidx.test", "core").version("1.7.0")
+            library("androidx-test-monitor", "androidx.test", "monitor").version("1.8.0")
             library("junit4", "junit", "junit").version("4.13.2")
             library("junit-vintage-engine", "org.junit.vintage", "junit-vintage-engine").withoutVersion()
         }

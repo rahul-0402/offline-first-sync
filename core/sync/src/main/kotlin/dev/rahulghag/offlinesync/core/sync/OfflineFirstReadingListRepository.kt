@@ -12,7 +12,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /**
- * Reads and writes go to Room only. Every write is marked pending; the sync engine picks those up later.
+ * Reads and writes go to Room only. Every write marks its row pending and queues an outbox entry in the same
+ * transaction; the sync engine drains the outbox later.
  *
  * Room re-runs a query whenever its table changes, including sync bookkeeping the UI can't see (a row going from
  * pending to synced). [distinctUntilChanged] on the mapped models keeps those from reaching the screens.
@@ -31,15 +32,15 @@ class OfflineFirstReadingListRepository(
 
     override suspend fun add(url: String, title: String): ReadingItemId {
         val item = ReadingItem(id = ReadingItemId(newId()), url = url, title = title)
-        dao.upsert(item.toPendingEntity(now()))
+        dao.insertLocal(item.toPendingEntity(now()))
         return item.id
     }
 
     override suspend fun setRead(id: ReadingItemId, isRead: Boolean) {
-        dao.setRead(id.value, isRead, now())
+        dao.setReadLocal(id.value, isRead, now())
     }
 
     override suspend fun delete(id: ReadingItemId) {
-        dao.markDeleted(id.value, now())
+        dao.deleteLocal(id.value, now())
     }
 }
