@@ -16,7 +16,12 @@ Work in progress — see [ROADMAP.md](ROADMAP.md).
 
 Each item row carries `sync_status`, `updated_at` and a `deleted_at` tombstone, so local edits and deletes survive
 until the server has seen them. Why the bookkeeping lives on the row: [ADR 0002](docs/adr/0002-tombstones-and-sync-status.md).
-The Room schema is exported to `core/database/schemas/` and checked in.
+The Room schema is exported to `core/database/schemas/` and checked in, and migrations are tested against it.
+
+Every local write also queues an entry in an `outbox` table, in the same transaction: which item, and what changed
+(created, read flag, deleted). Sync reads the outbox one item at a time, so several edits between syncs go out as one
+request, and an item created and deleted offline never goes out at all. Why kinds rather than payloads, and how an
+edit made during a push survives it: [ADR 0005](docs/adr/0005-outbox.md).
 
 ## Screens
 
