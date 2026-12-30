@@ -6,6 +6,10 @@ plugins {
 
 android {
     namespace = "dev.rahulghag.offlinesync.core.database"
+
+    // MigrationTestHelper reads the exported schemas as assets, and Robolectric only sees assets with this on.
+    testOptions.unitTests.isIncludeAndroidResources = true
+    sourceSets.getByName("test").assets.directories.add("$projectDir/schemas")
 }
 
 room {
@@ -19,8 +23,10 @@ dependencies {
     api(libs.kotlinx.coroutines.core)
     ksp(libs.room.compiler)
 
+    testImplementation(libs.room.testing)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.monitor)
     testImplementation(libs.junit4)
     testRuntimeOnly(libs.junit.vintage.engine)
 }
