@@ -12,10 +12,11 @@ data class PendingChange(
     val isDelete: Boolean get() = LocalChange.DELETED in changes
 
     /**
-     * Created and deleted before any push: the server never heard of it, so there is nothing to send and the
-     * tombstone can go straight away.
+     * Created and deleted before the server acknowledged the create. That doesn't mean the server never saw it: a
+     * push can be applied and its response lost. So the delete still goes out, based on version 0: a 404 means the
+     * create never landed and the tombstone can go; a 409 hands back the record the lost create made.
      */
-    val neverReachedServer: Boolean get() = LocalChange.CREATED in changes && isDelete
+    val neverAcknowledged: Boolean get() = LocalChange.CREATED in changes && isDelete
 }
 
 /**

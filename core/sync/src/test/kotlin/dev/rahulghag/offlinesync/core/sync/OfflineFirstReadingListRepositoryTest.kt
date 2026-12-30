@@ -103,6 +103,6 @@ class OfflineFirstReadingListRepositoryTest {
 
         assertEquals(listOf(kept.value, dropped.value), pending.map { it.itemId })
         assertEquals(setOf(LocalChange.CREATED, LocalChange.READ_CHANGED), pending[0].changes)
-        assertTrue(pending[1].neverReachedServer)
+        assertTrue(pending[1].neverAcknowledged)
     }
 }

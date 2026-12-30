@@ -35,20 +35,20 @@ class PendingChangeTest {
     }
 
     @Test
-    fun `a create deleted before any push never needs to reach the server`() {
+    fun `a create deleted before its push was acknowledged is flagged`() {
         val change = listOf(entry(1, "a", LocalChange.CREATED), entry(2, "a", LocalChange.DELETED)).coalesce().single()
 
         assertTrue(change.isDelete)
-        assertTrue(change.neverReachedServer)
+        assertTrue(change.neverAcknowledged)
     }
 
     @Test
-    fun `deleting an item the server knows still has to be pushed`() {
+    fun `deleting an item the server acknowledged is a plain delete`() {
         val change =
             listOf(entry(1, "a", LocalChange.READ_CHANGED), entry(2, "a", LocalChange.DELETED)).coalesce().single()
 
         assertTrue(change.isDelete)
-        assertFalse(change.neverReachedServer)
+        assertFalse(change.neverAcknowledged)
     }
 
     @Test

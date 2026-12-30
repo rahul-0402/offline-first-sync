@@ -20,7 +20,7 @@ The Room schema is exported to `core/database/schemas/` and checked in, and migr
 
 Every local write also queues an entry in an `outbox` table, in the same transaction: which item, and what changed
 (created, read flag, deleted). Sync reads the outbox one item at a time, so several edits between syncs go out as one
-request, and an item created and deleted offline never goes out at all. Why kinds rather than payloads, and how an
+request. Why kinds rather than payloads, and how an
 edit made during a push survives it: [ADR 0005](docs/adr/0005-outbox.md).
 
 ## Screens

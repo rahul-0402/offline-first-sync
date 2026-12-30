@@ -25,8 +25,11 @@ An `outbox` table, one row per local write: `seq` (AUTOINCREMENT), `item_id`, `c
   the push was in flight have a higher seq and stay. AUTOINCREMENT matters here: plain `INTEGER PRIMARY KEY` can
   hand out the same value again once the highest row is deleted, and a late acknowledgement could then remove an
   entry it never covered.
-- **Created-then-deleted never leaves the device.** `PendingChange.neverReachedServer` is true when both `CREATED`
-  and `DELETED` are queued; the drain can drop the tombstone and its entries without a request.
+- **Created-then-deleted is flagged, not skipped.** `PendingChange.neverAcknowledged` is true when both `CREATED`
+  and `DELETED` are queued. It's tempting to drop those without a request, but the fake server can apply a create
+  and lose the response (ADR 0004), and skipping the delete would leave that record on the server for every other
+  device. The drain sends the delete based on version 0 instead: 404 means the create never landed, 409 returns
+  the record it made.
 - **Migration 1 to 2 backfills.** Version 1 rows that are still `PENDING` get queued as `CREATED` (plus `DELETED`
   for tombstones). Nothing could push in version 1, so every pending row is a create the server hasn't seen.
 
