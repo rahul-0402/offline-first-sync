@@ -21,6 +21,11 @@ data class ReadingItemEntity(
     @ColumnInfo(name = "sync_status") val syncStatus: SyncStatus,
     /** Non-null makes this row a tombstone: hidden from the UI, kept until the server has seen the delete. */
     @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
+    /**
+     * The server's version of this record when this device last heard about it, and the base the next push names.
+     * 0 means the server has never acknowledged it.
+     */
+    @ColumnInfo(name = "server_version", defaultValue = "0") val serverVersion: Long = 0,
 ) {
     val isTombstone: Boolean get() = deletedAt != null
 }
