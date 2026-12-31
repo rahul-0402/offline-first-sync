@@ -35,6 +35,11 @@ dependencyAnalysis {
         bundle("ktor") {
             includeGroup("io.ktor")
         }
+        // WorkManager's API carries JSpecify nullness annotations; they only ever arrive with work-runtime.
+        bundle("work") {
+            includeGroup("androidx.work")
+            includeDependency("org.jspecify:jspecify")
+        }
         bundle("kotlinx-serialization") {
             includeDependency("org.jetbrains.kotlinx:kotlinx-serialization-core")
             includeDependency("org.jetbrains.kotlinx:kotlinx-serialization-json")
