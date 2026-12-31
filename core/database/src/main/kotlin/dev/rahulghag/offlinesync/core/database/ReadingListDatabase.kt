@@ -9,14 +9,20 @@ import androidx.room.migration.AutoMigrationSpec
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [ReadingItemEntity::class, OutboxEntry::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2, spec = BackfillOutbox::class)],
+    entities = [ReadingItemEntity::class, OutboxEntry::class, SyncCursor::class],
+    version = 3,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2, spec = BackfillOutbox::class),
+        // Existing rows start at server_version 0, which is right: nothing has ever been pushed.
+        AutoMigration(from = 2, to = 3),
+    ],
 )
 abstract class ReadingListDatabase : RoomDatabase() {
     abstract fun readingItemDao(): ReadingItemDao
 
     abstract fun outboxDao(): OutboxDao
+
+    abstract fun syncDao(): SyncDao
 
     companion object {
         private const val FILE_NAME = "reading-list.db"

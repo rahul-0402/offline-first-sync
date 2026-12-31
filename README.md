@@ -23,6 +23,14 @@ Every local write also queues an entry in an `outbox` table, in the same transac
 request. Why kinds rather than payloads, and how an
 edit made during a push survives it: [ADR 0005](docs/adr/0005-outbox.md).
 
+## Sync
+
+`SyncWorker` runs `SyncEngine`: push every queued change, then pull changes since the stored cursor, a page at a
+time. Each server answer is applied in one Room transaction, so a run can die anywhere and the next one carries on.
+Network failures and 5xx back off exponentially from 30 seconds. A conflict is currently resolved by pushing the
+local row again on top of the server's version; a per-field merge is next. Why it's built this way:
+[ADR 0006](docs/adr/0006-sync-worker.md).
+
 ## Screens
 
 The list and detail screens are MVI: one `StateFlow` of state built from Room, one `onIntent` entry point. Adding,
@@ -59,7 +67,9 @@ There's no `build-logic/` here. Convention plugins and the `libs` catalog come f
 - There's no navigation library yet, so detail ViewModels stay alive until the activity finishes.
 - The fake server keeps its state in memory, so killing the app resets the "server" (and its network profile to
   Healthy) but not Room.
-- Room, KSP, Robolectric and Ktor are declared in this repo's `settings.gradle.kts`, not the shared catalog, because no
+- Nothing triggers a sync yet: the worker and `SyncScheduler` exist, but connectivity, app start and pull-to-refresh
+  triggers are the roadmap item after conflict resolution.
+- Room, KSP, Robolectric, Ktor and WorkManager are declared in this repo's `settings.gradle.kts`, not the shared catalog, because no
   other repo uses them yet.
 - DAO tests run on Robolectric, which downloads a large Android SDK jar from Maven Central on first run. CI caches
   it; a fresh machine behind a shared IP can hit Central's rate limit.
