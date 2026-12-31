@@ -12,17 +12,13 @@ dependencies {
     api(projects.core.database)
     api(projects.core.network)
     api(libs.kotlinx.coroutines.core)
+    // SyncWorker and SyncScheduler expose WorkManager types.
+    api(libs.androidx.work.runtime)
 
     testImplementation(libs.room.runtime)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.junit4)
+    testImplementation(libs.androidx.work.testing)
     testRuntimeOnly(libs.junit.vintage.engine)
-}
-
-// No Android APIs until WorkManager arrives, which makes it an Android module for real. Drop this then.
-dependencyAnalysis {
-    issues {
-        onModuleStructure { severity("ignore") }
-    }
 }

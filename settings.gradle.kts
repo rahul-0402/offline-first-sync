@@ -66,6 +66,11 @@ dependencyResolutionManagement {
                 .version("1.13.0")
             plugin("kotlin-serialization", "org.jetbrains.kotlin.plugin.serialization").versionRef("kotlin")
 
+            // Same rule again: only this repo schedules background work.
+            version("work", "2.12.0")
+            library("androidx-work-runtime", "androidx.work", "work-runtime").versionRef("work")
+            library("androidx-work-testing", "androidx.work", "work-testing").versionRef("work")
+
             // Room needs a real SQLite under unit tests; Robolectric is JUnit 4, so it runs on the vintage engine.
             library("robolectric", "org.robolectric", "robolectric").version("4.18.1")
             library("androidx-test-core", "androidx.test", "core").version("1.7.0")
