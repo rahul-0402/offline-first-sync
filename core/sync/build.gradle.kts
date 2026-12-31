@@ -20,5 +20,7 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.junit4)
     testImplementation(libs.androidx.work.testing)
+    // The tests build the real client on the fake server's engine.
+    testImplementation(libs.ktor.client.core)
     testRuntimeOnly(libs.junit.vintage.engine)
 }
