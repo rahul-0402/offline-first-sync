@@ -14,11 +14,35 @@ fun interface ConflictResolver {
 
     companion object {
         /**
-         * Pushes the local row again on top of the server's version. Never loses this device's edits, and is what a
-         * lost response needs (the "conflict" is with this device's own earlier write), but it overwrites fields
-         * another device changed and this one didn't. Replaced by a per-field merge next.
+         * Last writer wins, per field, where "last" means last to reach the server. See ADR 0007.
+         *
+         * - A field this device changed takes the local value: the server already holds the other write, so this one
+         *   is the later of the two.
+         * - Every other field takes the server's value, whatever the timestamps say.
+         * - A delete from either side wins over an edit. A local delete is pushed; an edit to a record deleted
+         *   elsewhere is dropped rather than bringing the record back.
+         *
+         * [LocalChange.CREATED] claims no fields. A create that conflicts has already landed (its response was lost),
+         * so any difference from the server's copy is a later edit from another device.
          */
-        val LocalWins = ConflictResolver { local, _, _ -> Resolution.Push(local) }
+        val LastWriterWinsPerField = ConflictResolver { local, changes, server ->
+            when {
+                server.deleted -> Resolution.TakeServer
+
+                local.isTombstone -> Resolution.Push(local)
+
+                else -> {
+                    val merged = local.copy(
+                        url = server.url,
+                        title = server.title,
+                        note = server.note,
+                        isRead = if (LocalChange.READ_CHANGED in changes) local.isRead else server.isRead,
+                    )
+                    // Nothing of this device's survives the merge, so a write would only bump the version.
+                    if (merged.sameFieldsAs(server)) Resolution.TakeServer else Resolution.Push(merged)
+                }
+            }
+        }
     }
 }
 
@@ -29,3 +53,6 @@ sealed interface Resolution {
     /** Push [item] based on the server's current version. A tombstone pushes a delete. */
     data class Push(val item: ReadingItemEntity) : Resolution
 }
+
+private fun ReadingItemEntity.sameFieldsAs(server: RemoteItem) =
+    url == server.url && title == server.title && note == server.note && isRead == server.isRead

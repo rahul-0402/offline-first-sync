@@ -47,14 +47,15 @@ interface SyncDao {
      * own copy when a conflict was resolved in its favour.
      *
      * If the user changed the item again while the push was in flight, those entries are still queued, so the row
-     * keeps its newer local values and only takes the new base version. The next push sends them.
+     * keeps the fields the user can edit and takes the rest, with the new base version, from the server. The next
+     * push sends the row whole; without this it would send back the values a conflict merge just replaced.
      */
     @Transaction
     suspend fun acknowledge(itemId: String, upToSeq: Long, record: ServerRecord) {
         removeQueued(itemId, upToSeq)
         val local = item(itemId)
         if (queuedCount(itemId) > 0) {
-            setServerVersion(itemId, record.version)
+            takeServerFields(itemId, record.url, record.title, record.note, record.version)
         } else {
             // Keeps the row where it is in the list: the acknowledged values are this device's own edit.
             write(record, updatedAt = local?.updatedAt ?: 0)
@@ -88,8 +89,11 @@ interface SyncDao {
     @Query("DELETE FROM reading_items WHERE id = :id")
     suspend fun deleteItem(id: String)
 
-    @Query("UPDATE reading_items SET server_version = :version WHERE id = :id")
-    suspend fun setServerVersion(id: String, version: Long)
+    /** Only `is_read` and deletion are edited on the device; every other field follows the server. */
+    @Query(
+        "UPDATE reading_items SET url = :url, title = :title, note = :note, server_version = :version WHERE id = :id",
+    )
+    suspend fun takeServerFields(id: String, url: String, title: String, note: String, version: Long)
 
     @Upsert
     suspend fun saveCursor(cursor: SyncCursor)

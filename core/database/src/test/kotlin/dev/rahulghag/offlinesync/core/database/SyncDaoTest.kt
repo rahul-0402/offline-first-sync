@@ -100,6 +100,20 @@ class SyncDaoTest {
     }
 
     @Test
+    fun `edit made during the push keeps its read flag but takes the server's title`() = runTest {
+        items.insertLocal(pending("a"))
+        val pushedUpTo = db.outboxDao().pendingChanges().single().lastSeq
+        items.setReadLocal("a", isRead = true, now = 8)
+
+        sync.acknowledge("a", pushedUpTo, record("a", version = 9, title = "Theirs"))
+
+        val row = items.get("a")!!
+        assertEquals("Theirs", row.title)
+        assertEquals(true, row.isRead)
+        assertEquals(SyncStatus.PENDING, row.syncStatus)
+    }
+
+    @Test
     fun `acknowledged delete removes the tombstone`() = runTest {
         items.insertLocal(pending("a"))
         items.deleteLocal("a", now = 8)
