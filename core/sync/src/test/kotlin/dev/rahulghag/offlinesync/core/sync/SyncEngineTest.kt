@@ -10,6 +10,7 @@ import dev.rahulghag.offlinesync.core.network.RemoteItem
 import dev.rahulghag.offlinesync.core.network.fake.FakeReadingListServer
 import dev.rahulghag.offlinesync.core.network.fake.NetworkConditions
 import dev.rahulghag.offlinesync.core.network.readingListHttpClient
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -36,7 +37,7 @@ class SyncEngineTest {
     @After
     fun tearDown() = db.close()
 
-    private fun engine(resolver: ConflictResolver = ConflictResolver.LocalWins) = SyncEngine(
+    private fun engine(resolver: ConflictResolver = ConflictResolver.LastWriterWinsPerField) = SyncEngine(
         api = KtorReadingListApi(readingListHttpClient(server.engine, FakeReadingListServer.BASE_URL)),
         outbox = db.outboxDao(),
         sync = db.syncDao(),
@@ -166,7 +167,7 @@ class SyncEngineTest {
     }
 
     @Test
-    fun `conflict pushes the local row on top of the server's version by default`() = runTest {
+    fun `conflict keeps this device's read flag and the other device's title`() = runTest {
         items.insertLocal(local("a"))
         engine().sync()
         server.editFromAnotherDevice(server.records().single().copy(title = "Theirs"))
@@ -175,8 +176,76 @@ class SyncEngineTest {
         engine().sync()
 
         val stored = server.records().single()
-        assertEquals("Mine", stored.title)
+        assertEquals("Theirs", stored.title)
         assertEquals(true, stored.isRead)
+        val row = items.get("a")!!
+        assertEquals("Theirs", row.title)
+        assertEquals(SyncStatus.SYNCED, row.syncStatus)
+        assertEquals(stored.version, row.serverVersion)
+    }
+
+    @Test
+    fun `lost create does not undo edits another device made after it landed`() = runTest {
+        items.insertLocal(local("a"))
+        server.conditions = NetworkConditions(lostResponseRate = 1.0)
+        engine().sync()
+        server.conditions = NetworkConditions()
+        val edited = server.editFromAnotherDevice(server.records().single().copy(title = "Theirs", isRead = true))
+
+        engine().sync()
+
+        assertEquals(edited, server.records().single())
+        val row = items.get("a")!!
+        assertEquals("Theirs", row.title)
+        assertEquals(true, row.isRead)
+        assertEquals(SyncStatus.SYNCED, row.syncStatus)
+    }
+
+    @Test
+    fun `read toggle on an item deleted elsewhere does not bring it back`() = runTest {
+        items.insertLocal(local("a"))
+        engine().sync()
+        server.editFromAnotherDevice(server.records().single().copy(deleted = true))
+        items.setReadLocal("a", isRead = true, now = 2)
+
+        engine().sync()
+
+        assertTrue(server.records().single().deleted)
+        assertNull(items.get("a"))
+        assertEquals(emptyList<Any>(), db.outboxDao().entries())
+    }
+
+    @Test
+    fun `local delete wins over another device's edit`() = runTest {
+        items.insertLocal(local("a"))
+        engine().sync()
+        server.editFromAnotherDevice(server.records().single().copy(title = "Theirs"))
+        items.deleteLocal("a", now = 2)
+
+        engine().sync()
+
+        assertTrue(server.records().single().deleted)
+        assertNull(items.get("a"))
+    }
+
+    @Test
+    fun `toggle queued while a merged push is in flight does not send the old title back`() = runTest {
+        items.insertLocal(local("a"))
+        engine().sync()
+        server.editFromAnotherDevice(server.records().single().copy(title = "Theirs"))
+        items.setReadLocal("a", isRead = true, now = 2)
+        val toggleDuringPush = ConflictResolver { local, changes, remote ->
+            ConflictResolver.LastWriterWinsPerField.resolve(local, changes, remote).also {
+                // resolve isn't suspending; blocking here stands in for the user tapping mid-push.
+                runBlocking { items.setReadLocal("a", isRead = false, now = 3) }
+            }
+        }
+
+        engine(resolver = toggleDuringPush).sync()
+
+        val stored = server.records().single()
+        assertEquals("Theirs", stored.title)
+        assertEquals(false, stored.isRead)
         assertEquals(SyncStatus.SYNCED, items.get("a")!!.syncStatus)
     }
 
