@@ -26,7 +26,7 @@ class SyncEngine(
     private val api: ReadingListApi,
     private val outbox: OutboxDao,
     private val sync: SyncDao,
-    private val resolver: ConflictResolver = ConflictResolver.LocalWins,
+    private val resolver: ConflictResolver = ConflictResolver.LastWriterWinsPerField,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
 
