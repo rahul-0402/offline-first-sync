@@ -27,9 +27,12 @@ edit made during a push survives it: [ADR 0005](docs/adr/0005-outbox.md).
 
 `SyncWorker` runs `SyncEngine`: push every queued change, then pull changes since the stored cursor, a page at a
 time. Each server answer is applied in one Room transaction, so a run can die anywhere and the next one carries on.
-Network failures and 5xx back off exponentially from 30 seconds. A conflict is currently resolved by pushing the
-local row again on top of the server's version; a per-field merge is next. Why it's built this way:
+Network failures and 5xx back off exponentially from 30 seconds. Why it's built this way:
 [ADR 0006](docs/adr/0006-sync-worker.md).
+
+A push based on a stale version gets a 409 and is merged per field: a field this device changed keeps the local
+value, every other field takes the server's, and a delete from either side beats an edit. Device clocks play no
+part; the later arrival at the server wins. Trade-offs: [ADR 0007](docs/adr/0007-last-writer-wins-per-field.md).
 
 ## Screens
 
