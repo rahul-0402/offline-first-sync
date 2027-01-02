@@ -25,13 +25,19 @@ class OfflineFirstReadingListRepositoryTest {
     private lateinit var repository: OfflineFirstReadingListRepository
     private var clock = 100L
     private var ids = 0
+    private var syncRequests = 0
 
     @Before
     fun setUp() {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), ReadingListDatabase::class.java)
             .build()
         repository =
-            OfflineFirstReadingListRepository(db.readingItemDao(), now = { clock++ }, newId = { "id-${++ids}" })
+            OfflineFirstReadingListRepository(
+                db.readingItemDao(),
+                now = { clock++ },
+                newId = { "id-${++ids}" },
+                afterWrite = { syncRequests++ },
+            )
     }
 
     @After
@@ -104,5 +110,16 @@ class OfflineFirstReadingListRepositoryTest {
         assertEquals(listOf(kept.value, dropped.value), pending.map { it.itemId })
         assertEquals(setOf(LocalChange.CREATED, LocalChange.READ_CHANGED), pending[0].changes)
         assertTrue(pending[1].neverAcknowledged)
+    }
+
+    @Test
+    fun `every write asks for a sync`() = runTest {
+        val id = repository.add("https://example.com/a")
+        assertEquals(1, syncRequests)
+
+        repository.setRead(id, isRead = true)
+        repository.delete(id)
+
+        assertEquals(3, syncRequests)
     }
 }
