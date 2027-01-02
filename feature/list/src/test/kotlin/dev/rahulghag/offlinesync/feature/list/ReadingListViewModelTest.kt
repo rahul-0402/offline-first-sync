@@ -1,6 +1,7 @@
 package dev.rahulghag.offlinesync.feature.list
 
 import dev.rahulghag.offlinesync.core.model.FakeReadingListRepository
+import dev.rahulghag.offlinesync.core.model.FakeSyncTrigger
 import dev.rahulghag.offlinesync.core.model.ReadingItem
 import dev.rahulghag.offlinesync.core.model.ReadingItemId
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +25,7 @@ class ReadingListViewModelTest {
 
     private val saved = ReadingItem(ReadingItemId("1"), url = "https://example.com/a", title = "A")
     private val repository = FakeReadingListRepository(listOf(saved))
+    private val sync = FakeSyncTrigger()
 
     @BeforeEach
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -33,7 +35,7 @@ class ReadingListViewModelTest {
 
     @Test
     fun `loading until the first local emission, then the stored items`() = runTest {
-        val viewModel = ReadingListViewModel(repository)
+        val viewModel = ReadingListViewModel(repository, sync)
         assertTrue(viewModel.state.value.isLoading)
 
         subscribed(viewModel)
@@ -44,7 +46,7 @@ class ReadingListViewModelTest {
 
     @Test
     fun `adding a link closes the dialog and stores it`() = runTest {
-        val viewModel = subscribed(ReadingListViewModel(repository))
+        val viewModel = subscribed(ReadingListViewModel(repository, sync))
 
         viewModel.onIntent(ReadingListIntent.OpenAddDialog)
         assertEquals(AddDialog(), viewModel.state.value.addDialog)
@@ -56,7 +58,7 @@ class ReadingListViewModelTest {
 
     @Test
     fun `invalid link keeps the dialog open with an error and stores nothing`() = runTest {
-        val viewModel = subscribed(ReadingListViewModel(repository))
+        val viewModel = subscribed(ReadingListViewModel(repository, sync))
 
         viewModel.onIntent(ReadingListIntent.OpenAddDialog)
         viewModel.onIntent(ReadingListIntent.AddLink("not a link"))
@@ -67,12 +69,33 @@ class ReadingListViewModelTest {
 
     @Test
     fun `dismissing drops the dialog`() = runTest {
-        val viewModel = subscribed(ReadingListViewModel(repository))
+        val viewModel = subscribed(ReadingListViewModel(repository, sync))
 
         viewModel.onIntent(ReadingListIntent.OpenAddDialog)
         viewModel.onIntent(ReadingListIntent.DismissAddDialog)
 
         assertNull(viewModel.state.value.addDialog)
+    }
+
+    @Test
+    fun `pull to refresh asks for a sync now`() = runTest {
+        val viewModel = subscribed(ReadingListViewModel(repository, sync))
+
+        viewModel.onIntent(ReadingListIntent.Refresh)
+
+        assertEquals(1, sync.syncedNow)
+    }
+
+    @Test
+    fun `refresh indicator follows the running sync, whoever started it`() = runTest {
+        val viewModel = subscribed(ReadingListViewModel(repository, sync))
+        assertFalse(viewModel.state.value.isRefreshing)
+
+        sync.isSyncing.value = true
+        assertTrue(viewModel.state.value.isRefreshing)
+
+        sync.isSyncing.value = false
+        assertFalse(viewModel.state.value.isRefreshing)
     }
 
     // A screen collecting the state is what starts the upstream (WhileSubscribed).
