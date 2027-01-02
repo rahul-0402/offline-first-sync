@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
                     ReadingListApp(app.repository, app.syncTrigger)
                     NetworkDebugOverlay(
                         viewModel = viewModel {
-                            NetworkDebugViewModel(app.fakeServer)
+                            NetworkDebugViewModel(app.fakeServer, app.syncTrigger)
                         },
                     )
                 }
