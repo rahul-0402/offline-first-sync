@@ -54,8 +54,8 @@ class SyncSchedulerTest {
 
         scheduler.syncNow()
 
-        assertNotEquals(waiting, queuedId())
-        assertEquals(WorkInfo.State.CANCELLED, workManager.getWorkInfoByIdFlow(waiting).first()?.state)
+        // REPLACE removes the old request outright, so one new request is all that's left under the name.
+        assertNotEquals(waiting, infos().single().id)
     }
 
     @Test
