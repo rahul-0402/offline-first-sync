@@ -26,6 +26,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.lifecycle.process)
     // The sync engine's client is built here, on the fake server's engine.
     implementation(libs.ktor.client.core)
+
+    testImplementation(testFixtures(projects.core.model))
 }
