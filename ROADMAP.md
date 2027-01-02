@@ -14,7 +14,7 @@
 - [x] Outbox pattern: local writes queued as pending changes
 - [x] WorkManager sync worker: push pending, pull deltas since last cursor, exponential backoff
 - [x] Conflict resolution: last-writer-wins per field, with a documented ADR on the trade-offs
-- [ ] Sync triggered on connectivity change, app start and pull-to-refresh
+- [x] Sync triggered on connectivity change, app start and pull-to-refresh
 
 ## Milestone 4 — Proof
 - [ ] Tests: repository, conflict resolver (property-based), worker with TestListenableWorkerBuilder

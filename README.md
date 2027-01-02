@@ -34,6 +34,10 @@ A push based on a stale version gets a 409 and is merged per field: a field this
 value, every other field takes the server's, and a delete from either side beats an edit. Device clocks play no
 part; the later arrival at the server wins. Trade-offs: [ADR 0007](docs/adr/0007-last-writer-wins-per-field.md).
 
+A sync starts after every local write, when the app comes to the foreground, when the network comes back while it's
+there, and on pull-to-refresh. Writes join whatever request is already queued; the other three mean someone is
+waiting, so they skip any backoff still pending. Why the split: [ADR 0008](docs/adr/0008-sync-triggers.md).
+
 ## Screens
 
 The list and detail screens are MVI: one `StateFlow` of state built from Room, one `onIntent` entry point. Adding,
@@ -70,8 +74,8 @@ There's no `build-logic/` here. Convention plugins and the `libs` catalog come f
 - There's no navigation library yet, so detail ViewModels stay alive until the activity finishes.
 - The fake server keeps its state in memory, so killing the app resets the "server" (and its network profile to
   Healthy) but not Room.
-- Nothing triggers a sync yet: the worker and `SyncScheduler` exist, but connectivity, app start and pull-to-refresh
-  triggers are the roadmap item after conflict resolution.
+- Connectivity is only watched while the app is in the foreground, and there's no periodic sync, so remote changes
+  made while the app is in the background show up the next time it opens (ADR 0008).
 - Room, KSP, Robolectric, Ktor and WorkManager are declared in this repo's `settings.gradle.kts`, not the shared catalog, because no
   other repo uses them yet.
 - DAO tests run on Robolectric, which downloads a large Android SDK jar from Maven Central on first run. CI caches
