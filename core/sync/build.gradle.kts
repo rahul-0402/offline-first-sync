@@ -15,6 +15,7 @@ dependencies {
     // SyncWorker and SyncScheduler expose WorkManager types.
     api(libs.androidx.work.runtime)
 
+    testImplementation(testFixtures(projects.core.model))
     testImplementation(libs.room.runtime)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
