@@ -15,6 +15,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.rahulghag.designsystem.theme.AppTheme
 import dev.rahulghag.offlinesync.core.model.ReadingItemId
 import dev.rahulghag.offlinesync.core.model.ReadingListRepository
+import dev.rahulghag.offlinesync.core.model.SyncTrigger
 import dev.rahulghag.offlinesync.debug.NetworkDebugOverlay
 import dev.rahulghag.offlinesync.debug.NetworkDebugViewModel
 import dev.rahulghag.offlinesync.feature.detail.ReadingItemDetailRoute
@@ -30,8 +31,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             AppTheme {
                 Box {
-                    ReadingListApp(app.repository)
-                    NetworkDebugOverlay(viewModel = viewModel { NetworkDebugViewModel(app.fakeServer) })
+                    ReadingListApp(app.repository, app.syncTrigger)
+                    NetworkDebugOverlay(
+                        viewModel = viewModel {
+                            NetworkDebugViewModel(app.fakeServer, app.syncTrigger)
+                        },
+                    )
                 }
             }
         }
@@ -40,9 +45,9 @@ class MainActivity : ComponentActivity() {
 
 // Two screens don't justify a navigation library yet.
 @Composable
-private fun ReadingListApp(repository: ReadingListRepository) {
+private fun ReadingListApp(repository: ReadingListRepository, sync: SyncTrigger) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    val listViewModel = viewModel { ReadingListViewModel(repository) }
+    val listViewModel = viewModel { ReadingListViewModel(repository, sync) }
     when (val id = selectedId) {
         null -> ReadingListRoute(viewModel = listViewModel, onItemClick = { selectedId = it.value })
 

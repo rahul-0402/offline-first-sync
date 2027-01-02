@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.rahulghag.offlinesync.core.model.ReadingItem
 import dev.rahulghag.offlinesync.core.model.ReadingListRepository
+import dev.rahulghag.offlinesync.core.model.SyncTrigger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +18,8 @@ data class ReadingListState(
     /** True only until Room's first emission, which is local and fast; never while waiting on the network. */
     val isLoading: Boolean = true,
     val addDialog: AddDialog? = null,
+    /** A sync is running, whoever started it. Not while one waits for the network; see ADR 0008. */
+    val isRefreshing: Boolean = false,
 )
 
 data class AddDialog(val showInvalidLink: Boolean = false)
@@ -25,15 +28,17 @@ sealed interface ReadingListIntent {
     data object OpenAddDialog : ReadingListIntent
     data object DismissAddDialog : ReadingListIntent
     data class AddLink(val input: String) : ReadingListIntent
+    data object Refresh : ReadingListIntent
 }
 
-class ReadingListViewModel(private val repository: ReadingListRepository) : ViewModel() {
+class ReadingListViewModel(private val repository: ReadingListRepository, private val sync: SyncTrigger) :
+    ViewModel() {
 
     private val addDialog = MutableStateFlow<AddDialog?>(null)
 
     val state: StateFlow<ReadingListState> =
-        combine(repository.observeItems(), addDialog) { items, dialog ->
-            ReadingListState(items = items, isLoading = false, addDialog = dialog)
+        combine(repository.observeItems(), addDialog, sync.isSyncing) { items, dialog, syncing ->
+            ReadingListState(items = items, isLoading = false, addDialog = dialog, isRefreshing = syncing)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ReadingListState())
 
     fun onIntent(intent: ReadingListIntent) {
@@ -41,6 +46,7 @@ class ReadingListViewModel(private val repository: ReadingListRepository) : View
             ReadingListIntent.OpenAddDialog -> addDialog.value = AddDialog()
             ReadingListIntent.DismissAddDialog -> addDialog.value = null
             is ReadingListIntent.AddLink -> addLink(intent.input)
+            ReadingListIntent.Refresh -> viewModelScope.launch { sync.syncNow() }
         }
     }
 

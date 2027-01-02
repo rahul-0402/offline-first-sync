@@ -1,13 +1,21 @@
 package dev.rahulghag.offlinesync.feature.list
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,27 +57,56 @@ fun ReadingListScreen(
                 )
             },
         )
-        when {
-            // Room answers in milliseconds; showing nothing beats flashing a spinner.
-            state.isLoading -> Unit
-
-            state.items.isEmpty() -> DsEmptyState(
-                title = stringResource(R.string.feature_list_empty_title),
-                message = stringResource(R.string.feature_list_empty_message),
-            )
-
-            else -> LazyColumn {
-                items(state.items, key = { it.id.value }) { item ->
-                    DsListItem(
-                        headline = item.displayTitle,
-                        supporting = item.url,
-                        onClick = { onItemClick(item.id) },
-                    )
+        // Room answers in milliseconds; showing nothing beats flashing a spinner.
+        if (!state.isLoading) {
+            RefreshableContent(isRefreshing = state.isRefreshing, onRefresh = { onIntent(ReadingListIntent.Refresh) }) {
+                if (state.items.isEmpty()) {
+                    // Pull-to-refresh only sees scroll gestures, so the empty state has to be scrollable too.
+                    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                        DsEmptyState(
+                            title = stringResource(R.string.feature_list_empty_title),
+                            message = stringResource(R.string.feature_list_empty_message),
+                        )
+                    }
+                } else {
+                    LazyColumn(Modifier.fillMaxSize()) {
+                        items(state.items, key = { it.id.value }) { item ->
+                            DsListItem(
+                                headline = item.displayTitle,
+                                supporting = item.url,
+                                onClick = { onItemClick(item.id) },
+                            )
+                        }
+                    }
                 }
             }
         }
     }
     state.addDialog?.let { dialog -> AddLinkDialog(dialog, onIntent) }
+}
+
+// The design system has no pull-to-refresh yet; Material's, coloured from the tokens.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RefreshableContent(isRefreshing: Boolean, onRefresh: () -> Unit, content: @Composable () -> Unit) {
+    val pullState = rememberPullToRefreshState()
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        state = pullState,
+        modifier = Modifier.fillMaxSize(),
+        indicator = {
+            PullToRefreshDefaults.Indicator(
+                state = pullState,
+                isRefreshing = isRefreshing,
+                modifier = Modifier.align(Alignment.TopCenter),
+                containerColor = AppTheme.colors.surface,
+                color = AppTheme.colors.primary,
+            )
+        },
+    ) {
+        content()
+    }
 }
 
 @Composable

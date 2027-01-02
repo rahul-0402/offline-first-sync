@@ -44,9 +44,10 @@ dependencyResolutionManagement {
                 "compose-design-system",
             ).version(providers.gradleProperty("designSystem.version").get())
 
-            // Belongs in the shared catalog next to the other lifecycle artifacts; here until build-logic's next release.
+            // Belong in the shared catalog next to the other lifecycle artifacts; here until build-logic's next release.
             library("androidx-lifecycle-runtime-compose", "androidx.lifecycle", "lifecycle-runtime-compose")
                 .versionRef("lifecycle")
+            library("androidx-lifecycle-process", "androidx.lifecycle", "lifecycle-process").versionRef("lifecycle")
 
             // Only this repo persists anything so far. They move to the shared catalog when a second one does.
             version("room", "2.8.5")
